@@ -80,6 +80,23 @@ def get_lecture_summary(lecture: int) -> str:
         return f"第{lecture}回の要点はまだありません。用意されている回: {', '.join(available)}"
     return path.read_text(encoding="utf-8")
 
+def make_quiz(lecture: int, num_questions: int = 3) -> str:
+    """指定した回の要点から、クイズを作るための材料を返す。
+
+    「第2回のクイズを作って」のように頼まれたときに使う。
+    lecture は回の番号（1始まりの整数）、num_questions は出題数（1〜5）。
+    """
+    if not 1 <= num_questions <= 5:
+        return (
+            f"num_questions は 1〜5 の整数で指定してください。入力値は {num_questions} です。"
+            "例: make_quiz(lecture=2, num_questions=3)"
+        )
+    path = DATA_DIR / "lectures" / f"{lecture:02d}.md"
+    if not path.exists():
+        available = sorted(p.stem for p in (DATA_DIR / "lectures").glob("*.md"))
+        return f"第{lecture}回の要点はまだありません。lecture には次のどれかを指定してください: {', '.join(available)}"
+    summary = path.read_text(encoding="utf-8")
+    return f"出題数: {num_questions}問\n以下の要点だけを根拠に、クイズを作る。\n\n{summary}"
 
 def search_materials(query: str) -> str:
     """第1〜3回の本講義資料を検索し、関連ページの本文・タイトル・ページ番号を返す。
