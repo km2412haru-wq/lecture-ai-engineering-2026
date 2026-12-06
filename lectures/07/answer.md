@@ -190,12 +190,13 @@ terraform.tfvars の model_id を nova-lite に書き戻し、plan を確認し�
 <!-- 発展2 まで進んだら書きます。plan やログは、必要な部分を貼り付けてかまいません（アカウント ID・メールアドレスは伏せます。plan は STEP 3 の手順 5 のコマンドの結果から貼ります）。 -->
 
 - 2-1 判断の基準（Green を出す前に決めたもの）：
-- 2-1 Green の変更：
-- 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：
-- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：
-- 2-1 切り替えたか、切り戻したか、その理由：
-- 2-1 切り戻しにかかった時間：
-- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：
+Green でエラーが 0 件。応答時間（コールドスタートを除く Duration の平均）が Blue の 2 倍を超えない。ログの stopReason が end_turn で、回答が質問に沿っている。Green の呼び出しが 3 件未満なら、追加で 30 回呼んでから判断する。すべて満たせば切り替え、1 つでも満たさなければ切り戻す。
+- 2-1 Green の変更：terraform.tfvars の model_id を us.amazon.nova-lite-v1:0 から us.amazon.nova-micro-v1:0 に変えた（stable_version = "1"、canary_weight = 0.1）。
+- 2-1 各段階の plan の最後の行（エイリアス化・カナリア・切り替え・切り戻し）：エイリアス化 `Plan: 3 to add, 3 to change, 2 to destroy.`／カナリア `Plan: 0 to add, 2 to change, 0 to destroy.`／切り替え `Plan: 0 to add, 1 to change, 0 to destroy.`／切り戻し（このあと記入）
+- 2-1 カナリアの結果（バージョンごとの回数、ログで見た違い）：1回目の30回の呼び出しは版1が28回、版2が2回で、版2が3件未満のため追加で呼んだ。ログの集計（11:40 JST 以降）は版1が52回、版2が7回。エラーはどちらも0件、stopReason はすべて end_turn。コールドスタートを除く平均 Duration は版1が618 ms、版2が453 ms。ログのモデル名は版1が nova-lite、版2が nova-micro。
+- 2-1 切り替えたか、切り戻したか、その理由：版2はエラー0件、応答時間が版1の2倍以内、全件 end_turn で、回答も質問に沿っていたため、版2に切り替えることにした。ただし質問は Hello の1種類で、版2は7件と少ない。
+- 2-1 切り戻しにかかった時間：plan 18.5秒、apply 13.8秒で、コマンドの実行時間は合計約32秒（plan の内容を読む時間は含まない）。plan は `Plan: 0 to add, 1 to change, 0 to destroy.`（function_version "2" -> "1"）。切り戻し後に5回呼び、すべて版1が答えた。
+- 2-1 Terraform を通さずに切り戻したときの plan と、どちらにそろえたか：`aws lambda update-alias` で版2に向けると、約1.6秒で変わった。その後の plan は function_version "2" -> "1"、`Plan: 0 to add, 1 to change, 0 to destroy.` で、実物とコードのずれが出た。手作業の変更は練習のための一時的なものなので、apply して実物をコード（版1）にそろえ、No changes を確認した。緊急時は CLI が速いが、その変更を残すなら、すぐにコードも直さないと次の apply で元に戻ってしまうと考えた。
 - 2-2 使った AI と、指示（貼り付け）：
 - 2-2 ① デプロイの報告と、自分の判断：
 - 2-2 ② カナリアの状況の報告と、自分の判断：
